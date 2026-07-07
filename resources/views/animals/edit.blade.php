@@ -13,9 +13,9 @@
             @method('PUT')
             @csrf
 
-            <div class="images d-flex align-items-center justify-content-center gap-2 mt-2">
+            <div class="images d-flex  align-items-center flex-wrap gap-2 mt-2">
                 @forelse($animal->pictures as $picture)
-                    <img class="w-25 h-25" src="{{ asset("animals/{$picture->filepath}") }}"
+                    <img class="h-25 w-25" src="{{ asset("animals/{$picture->filepath}") }}"
                          alt="Imagem do Animal {{ $animal->name }}">
                     <input type="checkbox" class="form-check" name="remove_images[]" id="image-{{ $picture->id }}"
                            value="{{ $picture->id }}">
