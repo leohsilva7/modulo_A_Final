@@ -25,7 +25,9 @@ use Throwable;
 
 class AnimalController extends Controller
 {
-    public function __construct(private readonly ImageUploadService $imageUploadService) {}
+    public function __construct(private readonly ImageUploadService $imageUploadService)
+    {
+    }
 
     /**
      * Display a listing of the resource.
@@ -45,19 +47,19 @@ class AnimalController extends Controller
         $animals = Animal::query()
             ->with(['extinctionRisk', 'pictures', 'status', 'category', 'feedClass'])
             ->when(empty($validated['filter']),
-                fn (Builder $query) => $query->orderBy('status_id')->orderBy('name')
+                fn(Builder $query) => $query->orderBy('status_id')->orderBy('name')
             )
             ->when(($validated['filter'] ?? null),
-                fn (Builder $query) => $query->where('name', 'like', "%{$validated['filter']}%")->orWhere('scientific_name', 'like', "%{$validated['filter']}%")
+                fn(Builder $query) => $query->where('name', 'like', "%{$validated['filter']}%")->orWhere('scientific_name', 'like', "%{$validated['filter']}%")
             )
             ->when(($validated['category'] ?? null),
-                fn (Builder $query) => $query->where('category_id', "{$validated['category']}")
+                fn(Builder $query) => $query->where('category_id', "{$validated['category']}")
             )
             ->when(($validated['risk'] ?? null),
-                fn (Builder $query) => $query->where('extinction_risk_id', "{$validated['risk']}")
+                fn(Builder $query) => $query->where('extinction_risk_id', "{$validated['risk']}")
             )
             ->when(($validated['status'] ?? null),
-                fn (Builder $query) => $query->where('status_id', "{$validated['status']}")
+                fn(Builder $query) => $query->where('status_id', "{$validated['status']}")
             )
             ->get();
 
@@ -92,11 +94,15 @@ class AnimalController extends Controller
     public function store(AnimalRequest $request): RedirectResponse
     {
         $newAnimal = Animal::query()->create($request->safe()->except('images'));
+        $slug = $newAnimal->getSlug();
+        $imageIndex = $newAnimal->getNextAvailableImageIndex();
+
         foreach ($request->file('images') as $image) {
-            $imagePath = $this->imageUploadService->upload($image, $newAnimal);
+            $imagePath = $this->imageUploadService->upload($image, $slug, $imageIndex);
             $newAnimal->pictures()->create([
                 'filepath' => $imagePath,
             ]);
+            $imageIndex++;
         }
 
         return to_route('animal.index')->with([
@@ -128,11 +134,14 @@ class AnimalController extends Controller
         }
         $animal->refresh();
         if ($request->has('images')) {
+            $slug = $animal->getSlug();
+            $imageIndex = $animal->getNextAvailableImageIndex();
             foreach ($request->file('images') as $image) {
-                $imagePath = $this->imageUploadService->upload($image, $animal);
+                $imagePath = $this->imageUploadService->upload($image, $slug, $imageIndex);
                 $animal->pictures()->create([
                     'filepath' => $imagePath,
                 ]);
+                $imageIndex++;
             }
         }
         $animal->update($request->safe()->except('images', 'remove_images'));

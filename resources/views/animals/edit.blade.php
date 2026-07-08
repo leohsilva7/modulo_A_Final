@@ -3,8 +3,10 @@
 
 @section('content')
     <nav class="navbar navbar-expand-md navbar-dark bg-dark">
-        <div class="container-fluid"><a class="navbar-brand"
-                                        href="{{ route('animal.edit', $animal->id) }}">Editar {{ $animal->name }}</a>
+        <div class="container-fluid">
+            <a class="navbar-brand"
+               href="{{ route('animal.edit', $animal->id) }}">Editar {{ $animal->name }}
+            </a>
         </div>
     </nav>
     <div class="container my-2">
